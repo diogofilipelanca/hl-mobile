@@ -1,6 +1,7 @@
 // Starts the Xash3D FWGS WebAssembly engine with the game data stored by store.js.
 import { Xash3D } from '../engine/index.js';
 import { MOUNT } from './store.js';
+import { relay } from './relay.js';
 
 const ENGINE = new URL('../engine/', import.meta.url).href;
 const HL_SERVER = ENGINE + 'hl/hl_emscripten_wasm32.wasm';
@@ -184,6 +185,12 @@ export async function startGame(o) {
       onExit: () => location.reload(),
     },
   });
+  // Rede do multijogador: todas as chamadas de rede do WASM passam a ir ter ao
+  // relay (bridge WebSocket→UDP). Sem bridge ligado o motor nota apenas a falta
+  // de UDP (os pacotes são simplesmente descartados) — o modo solo não muda.
+  relay.configure(o.relay || {});
+  xash.net = relay.net;
+  relay.ensure();
   await xash.init();
 
   const { FS } = xash.em;

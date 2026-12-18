@@ -1,5 +1,5 @@
 // Offline cache for the app and engine (game data lives in IndexedDB, not here).
-const VERSION = 'hlmobile-v7';
+const VERSION = 'hlmobile-v8';
 const ASSETS = [
   './',
   'index.html',
@@ -10,6 +10,9 @@ const ASSETS = [
   'js/game.js',
   'js/store.js',
   'js/zip.js',
+  'js/relay.js',
+  'js/a2s.js',
+  'js/browser.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'engine/index.js',

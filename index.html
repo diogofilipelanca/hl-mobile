@@ -84,6 +84,16 @@
       <p class="muted small">Joga na horizontal. Os controlos táteis são do próprio motor: podes editá-los em <em>Opções → Touch</em> no menu do jogo. Comando Bluetooth também funciona.</p>
     </section>
 
+    <section class="card" id="mpCard">
+      <h2>Multijogador</h2>
+      <p id="mpBridgeInfo" class="muted small">Precisa do bridge de rede — abre «Procurar servidores» e vê «Como funciona».</p>
+      <div class="row">
+        <label for="mpName">Nome</label>
+        <input id="mpName" type="text" maxlength="24" placeholder="o teu nome no jogo" autocomplete="off" autocapitalize="off" spellcheck="false">
+      </div>
+      <button class="btn" id="mpOpenBtn">🌐 Procurar servidores</button>
+    </section>
+
     <section class="card" id="lastLogCard" hidden>
       <h2>Último log do jogo</h2>
       <p id="lastLogInfo" class="muted small"></p>
@@ -107,7 +117,62 @@
     <canvas id="canvas" tabindex="-1"></canvas>
     <div id="loading"><div class="spinner"></div><p id="loadingText"></p></div>
     <div id="rotate">↻ Roda o telemóvel para a horizontal</div>
+    <button id="mpFab" hidden title="Multijogador">MP</button>
   </div>
+
+  <!-- Painel de multijogador: usa-se no launcher ou por cima do jogo (botão MP). -->
+  <div id="mp" hidden>
+    <div id="mpPanel">
+      <header>
+        <h2>Multijogador</h2>
+        <button id="mpClose" aria-label="Fechar">✕</button>
+      </header>
+      <div id="mpTabs">
+        <button class="tab active" data-tab="net">Internet</button>
+        <button class="tab" data-tab="lan">LAN</button>
+        <button class="tab" data-tab="man">Manual</button>
+      </div>
+      <p id="mpStatus" class="muted small"></p>
+      <div id="mpNetView">
+        <div class="row">
+          <label for="mpRelay">Bridge</label>
+          <input id="mpRelay" type="text" placeholder="auto: ws://127.0.0.1:8090 · ou wss://servidor/relay" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn" id="mpRefreshBtn">↻ Atualizar lista</button>
+        <div id="mpNetList" class="mp-list"></div>
+        <details class="help">
+          <summary>Como funciona o multijogador</summary>
+          <ol>
+            <li>O browser não sabe enviar UDP, por isso o jogo usa um <em>bridge</em>: um programita
+              que corre no mesmo aparelho e passa os pacotes para a rede.</li>
+            <li>No telemóvel (Termux) ou no PC: <code>python3 serve.py</code> (este servidor já inclui o
+              bridge) ou <code>python3 tools/bridge.py</code>.</li>
+            <li>Recarrega a página e toca em ↻. O Chrome pode perguntar se a página pode «aceder à rede
+              local» — permite.</li>
+            <li>A lista <em>Internet</em> vem do servidor público da comunidade FWGS
+              (<a href="https://xash.su/server-list">xash.su/server-list</a>). Os servidores marcados
+              <em>Steam</em> podem recusar clientes sem Steam.</li>
+            <li><em>LAN</em> varre a rede local (27015–27024). Para jogar contra amigos pela internet,
+              um de vocês pode alojar o bridge num servidor com <code>docker</code>/<code>python</code>
+              e pôr o endereço <code>wss://…</code> no campo acima.</li>
+          </ol>
+        </details>
+      </div>
+      <div id="mpLanView" hidden>
+        <button class="btn" id="mpLanScanBtn">📡 Procurar na rede local</button>
+        <div id="mpLanList" class="mp-list"></div>
+      </div>
+      <div id="mpManView" hidden>
+        <div class="row">
+          <label for="mpAddr">Endereço</label>
+          <input id="mpAddr" type="text" placeholder="192.168.1.50:27015" autocomplete="off" spellcheck="false">
+        </div>
+        <button class="btn" id="mpConnectBtn">Ligar</button>
+        <div id="mpHist" class="mp-list small"></div>
+      </div>
+    </div>
+  </div>
+
   <pre id="log" hidden></pre>
 
   <script type="module" src="js/app.js"></script>

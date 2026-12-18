@@ -3,7 +3,7 @@ import { REMOTE_GAMES, downloadRemoteZip } from './dl.js';
 
 const $ = (id) => document.getElementById(id);
 const SETTINGS_KEY = 'hlmobile.settings';
-const APP_VERSION = 7; // bump together with VERSION in sw.js
+const APP_VERSION = 8; // bump together with VERSION in sw.js
 
 const ui = {
   dataStatus: $('dataStatus'),
@@ -28,6 +28,7 @@ const ui = {
   loading: $('loading'),
   loadingText: $('loadingText'),
   log: $('log'),
+  mpFab: $('mpFab'),
 };
 
 const GAME_NAMES = {
@@ -45,6 +46,7 @@ function loadSettings() {
     if (s.quality) ui.qualitySel.value = s.quality;
     if (s.renderer) ui.rendererSel.value = s.renderer;
     if (s.args) ui.argsInput.value = s.args;
+    if (s.mpName) $('mpName').value = s.mpName;
     ui.logChk.checked = !!s.log;
     return s;
   } catch {
@@ -58,6 +60,8 @@ function saveSettings() {
     args: ui.argsInput.value,
     log: ui.logChk.checked,
     game: ui.gameSel.value,
+    mpName: $('mpName').value.trim(),
+    mpRelay: $('mpRelay').value.trim(),
   }));
 }
 
@@ -321,11 +325,20 @@ ui.playBtn.addEventListener('click', async () => {
       renderer: ui.rendererSel.value,
       touch: isTouchDevice(),
       extraArgs: ui.argsInput.value.split(/\s+/).filter(Boolean),
+      relay: { relayUrl: $('mpRelay').value.trim() },
       log,
       status: setLoading,
     });
     // search paths (shows which folder the engine writes to); logged a moment after start
     setTimeout(() => { try { xash.Cmd_ExecuteString('fs_path'); } catch { /* ignore */ } }, 8000);
+    // multijogador: o botão MP só aparece quando o motor está de pé, e uma
+    // ligação pedida no launcher é executada assim que o motor arranca.
+    ui.mpFab.hidden = false;
+    if (pendingConnect) {
+      const addr = pendingConnect;
+      pendingConnect = '';
+      setTimeout(() => execConnect(addr), 1500);
+    }
     ui.canvas.focus();
   } catch (e) {
     console.error(e);
@@ -348,6 +361,50 @@ function showError(msg) {
 }
 window.addEventListener('error', (e) => showError(e.message));
 window.addEventListener('unhandledrejection', (e) => showError(e.reason?.message || e.reason));
+
+// ---------- multijogador ----------
+let pendingConnect = '';
+let mpUI = null;
+
+// Nome do jogador (sem aspas, que rebentavam o comando) + ligação direta.
+function mpPlayerName() {
+  return ($('mpName').value.trim() || 'player').replace(/"/g, '');
+}
+
+function execConnect(addr) {
+  const xash = window.hlMobile;
+  if (!xash || xash.exited) return;
+  log(`A ligar a ${addr}…`);
+  try {
+    xash.Cmd_ExecuteString(`name "${mpPlayerName()}"`);
+    xash.Cmd_ExecuteString(`connect ${addr}`);
+  } catch (e) {
+    log('ERRO ao ligar: ' + e);
+  }
+}
+
+$('mpOpenBtn').addEventListener('click', async () => {
+  saveSettings();
+  if (!mpUI) {
+    const { initMultiplayer } = await import('./browser.js');
+    mpUI = initMultiplayer({
+      log,
+      getGame: () => ui.gameSel.value || 'valve',
+      onConnect: (addr, label) => {
+        saveSettings();
+        if (window.hlMobile && !window.hlMobile.exited) execConnect(addr);
+        else if (!ui.playBtn.disabled) {
+          pendingConnect = addr;
+          log(`Ligação a ${label} em fila: o jogo vai arrancar.`);
+          ui.playBtn.click();
+        } else {
+          alert('Instala primeiro os dados do jogo (⬇ Descarregar e instalar).');
+        }
+      },
+    });
+  }
+  mpUI.open();
+});
 
 // ---------- offline / install ----------
 if ('serviceWorker' in navigator && isSecureContext) {
